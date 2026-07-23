@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rozetyp/grounder",
+  "title": "Grounder",
+  "description": "Web grounding for local & cloud LLMs: search, fetch, token-capped evidence packs, and research.",
+  "repository": {
+    "url": "https://github.com/rozetyp/grounder-mcp",
+    "source": "github"
+  },
+  "version": "0.3.1",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "grounder-mcp",
+      "version": "0.3.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "description": "Your Grounder API key - get one free at https://grounder.dev",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true,
+          "name": "GROUNDER_API_KEY"
+        }
+      ]
+    }
+  ]
+}
