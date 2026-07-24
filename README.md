@@ -36,7 +36,7 @@ Claude Desktop, Cursor, LM Studio, Continue.dev, or any MCP client:
 | **`web_search`** | Google organic results plus the surfaces around them - people-also-ask, related searches, knowledge graph. The top snippet often already holds the answer, so the model can skip a fetch. |
 | **`fetch`** | One page as clean markdown, capped to your token budget, plus the final URL after redirects. |
 | **`deep_search`** | One search, read across the pages it surfaces, chunked and ranked into a token-capped, cited **evidence pack**. Optional grounded answer, written only from what it read. |
-| **`research`** | An agentic search-and-read loop for hard, multi-part questions: it plans, reads primary sources, notices what is still missing, goes back for it, and answers from the pages it actually read. |
+| **`research`** | Investigates an open question with no ready-made answer - the kind you'd hand an analyst: it plans, reads primary sources, notices what is still missing, goes back for it, and answers only from the pages it actually read. |
 
 ## Why use it
 
