@@ -4,8 +4,9 @@ Live web grounding for local and cloud LLMs, as four MCP tools. Every model is f
 training cutoff; Grounder gives yours the current web - ranked results, real page content, and a
 cited evidence pack sized to your context window.
 
-This is a thin stdio client for the hosted service at **[grounder.dev](https://grounder.dev)** - no
-browser, no scraper, nothing heavy runs locally. Get a key (free, no card) at grounder.dev.
+A thin stdio client for the hosted service at https://grounder.dev - no browser, no scraper,
+nothing heavy runs locally. It runs with **no signup** on a shared demo key; add your own free key
+(1,500 pages/month, no card) at grounder.dev for real use.
 
 ## Install
 
@@ -15,7 +16,8 @@ uvx grounder-mcp          # or: pip install grounder-mcp
 
 ## Configure
 
-Claude Desktop, Cursor, LM Studio, Continue.dev, or any MCP client:
+Claude Desktop, Cursor, LM Studio, Continue.dev, or any MCP client. The key is **optional** - omit
+it to try Grounder on the shared demo key, or add your own free key from grounder.dev:
 
 ```json
 {
@@ -33,36 +35,24 @@ Claude Desktop, Cursor, LM Studio, Continue.dev, or any MCP client:
 
 | Tool | What it does |
 |---|---|
-| **`web_search`** | Google organic results plus the surfaces around them - people-also-ask, related searches, knowledge graph. The top snippet often already holds the answer, so the model can skip a fetch. |
-| **`fetch`** | One page as clean markdown, capped to your token budget, plus the final URL after redirects. |
-| **`deep_search`** | One search, read across the pages it surfaces, chunked and ranked into a token-capped, cited **evidence pack**. Optional grounded answer, written only from what it read. |
-| **`research`** | Investigates an open question with no ready-made answer - the kind you'd hand an analyst: it plans, reads primary sources, notices what is still missing, goes back for it, and answers only from the pages it actually read. |
+| `web_search` | Google organic results plus people-also-ask, related searches, and the knowledge graph. The top snippet often already holds the answer. |
+| `fetch` | One page as clean markdown, capped to your token budget, plus the final URL after redirects. |
+| `deep_search` | One search, read across the pages it surfaces, ranked into a token-capped, cited evidence pack. Optional grounded answer. |
+| `research` | Investigates an open question with no ready-made answer: it plans, reads primary sources, notices what is missing, goes back for it, and reasons to a grounded conclusion. |
 
 ## Why use it
 
 - **It fits a small context window.** Results come back token-capped, so they slot into an 8-32k
-  local model instead of overflowing it. A few raw web pages can be 20,000+ tokens - we measured
-  22,759 for one query - which is enough to make a small model return nothing at all. `deep_search`
-  and `research` hand back the relevant passages, not whole pages.
-- **The live page, not a cached copy.** `fetch` reads the actual current page on request. Any caching
-  is short, timestamped, and force-refreshable - it never turns into an opaque stale index.
-- **Flat monthly price, billed in pages.** One page is one search, one fetch, or one page a
-  `deep_search` reads, and you only pay for pages actually delivered - an empty search or an
-  unreadable page is free. No per-call metering.
+  local model instead of overflowing it. A few raw pages can be 20,000+ tokens (we measured 22,759
+  for one query) - enough to make a small model return nothing. You get the relevant passages, not
+  whole pages.
+- **The live page, not a cached copy.** `fetch` reads the actual current page; any caching is short,
+  timestamped, and force-refreshable.
+- **Flat monthly price, billed in pages.** You only pay for pages actually delivered. No per-call metering.
 - **No query content stored.** Ever.
-- **Nothing heavy to run.** The client just forwards tool calls to the hosted API, so it installs in
-  seconds with no browser or scraping stack on your machine.
 
 ## Pricing
 
-Free: 1,500 pages/month, email only, no card. Starter $9/mo and Pro $19/mo add higher page budgets,
-protected-page access, and more `research` runs. Full table at
-[grounder.dev/pricing](https://grounder.dev/pricing).
-
-## Links
-
-- Site and docs: [grounder.dev](https://grounder.dev) · [docs](https://grounder.dev/docs) · [guides](https://grounder.dev/guides)
-- MCP registry: `io.github.rozetyp/grounder`
-- PyPI: [grounder-mcp](https://pypi.org/project/grounder-mcp/)
+Free: 1,500 pages/month, no card. Starter $9/mo, Pro $19/mo. Full table at https://grounder.dev/pricing.
 
 <!-- mcp-name: io.github.rozetyp/grounder -->

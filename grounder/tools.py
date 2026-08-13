@@ -125,8 +125,8 @@ FETCH = {
     "outputSchema": {
         "description": ("{ success, status, url (final, after redirects), title, description, "
                         "content (markdown) | html, content_chars, content_truncated, "
-                        "tier (1=free direct, 2=bought request, 3=bought browser), elapsed_ms, "
-                        "cached, passages[{text, score, url}], request_id }"),
+                        "tier (1=free direct, 2=bought request, 3=bought browser, 4=our unlocker), "
+                        "elapsed_ms, cached, passages[{text, score, url}], request_id }"),
     },
 }
 
@@ -194,21 +194,24 @@ DEEP_SEARCH = {
 RESEARCH = {
     "name": "research",
     "description": (
-        "Answer a HARD, MULTI-PART question that no single search can settle, by letting the model "
-        "DRIVE an iterative loop: it plans sub-questions, searches, reads the best sources, checks "
-        "what is STILL missing, and searches again - repeating until the whole question is covered. "
-        "Use this when the answer is spread across several sources that one search will not all "
-        "surface (\"how do Tavily, Exa and Firecrawl differ on pricing AND what each returns\", "
-        "\"which vector DBs support on-prem, and how do their license terms compare\") - the kind of "
-        "thing where deep_search correctly says it cannot find everything. Do NOT use it for a quick "
-        "fact (web_search), one known page (fetch), or a question one search surfaces (deep_search) "
-        "- research is slower and costs one of a small monthly allowance. "
+        "INVESTIGATE an open question that has no ready-made answer sitting on any single page - the "
+        "kind you would hand to a research analyst, not look up. The model DRIVES an iterative loop: "
+        "it plans what to find, searches, reads the best PRIMARY sources, notices what is STILL "
+        "missing, searches again, and reasons to a GROUNDED conclusion - or reports honestly that the "
+        "web does not support one. Reach for it when the answer must be WORKED OUT, not retrieved: "
+        "open/analytical (\"is RAG becoming obsolete as context windows grow to millions of tokens?\"), "
+        "contested (\"have LLM scaling laws hit diminishing returns, and why?\"), or multi-part where "
+        "the answer is spread across sources one search will not all surface (\"how do Tavily, Exa and "
+        "Firecrawl differ on pricing AND what each returns\"). deep_search reads what ONE search "
+        "surfaced; research works out what to search for at all and synthesizes an answer no single "
+        "page states. Do NOT use it for a quick fact (web_search), a known page (fetch), or a question "
+        "one search settles (deep_search) - it is slower and spends one of a small monthly allowance. "
         "It runs for a MINUTE OR MORE and is delivered by polling: if the reply is "
         "`{\"state\": \"researching\"}`, the work is still going - call again with the SAME query "
         "until you get the report (the MCP client does this for you automatically). "
         "Returns a cited evidence pack (`passages` with source urls) and, by default, a grounded "
-        "`answer` written from it - the passages are always there so you can check the answer against "
-        "them. Billed as ONE research run against your plan's monthly allowance, ONLY when it "
+        "`answer` written ONLY from those passages - never invented - that also names what the sources "
+        "do not cover. Billed as ONE research run against your plan's monthly allowance, ONLY when it "
         "completes; polling is free."
     ),
     "inputSchema": {
@@ -216,7 +219,8 @@ RESEARCH = {
         "properties": {
             "query": {
                 "type": "string",
-                "description": "The hard, multi-part question to research, in natural language.",
+                "description": "The open question to investigate, in natural language - the kind "
+                               "with no ready-made answer to look up.",
                 "minLength": 1,
                 "maxLength": 2048,
             },

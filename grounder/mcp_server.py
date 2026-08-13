@@ -17,6 +17,7 @@ Install (lightweight - httpx + mcp only):  pip install -e ".[client]"
 from __future__ import annotations
 import asyncio
 import os
+import sys
 from typing import Any
 
 import httpx
@@ -29,14 +30,23 @@ API_URL = os.environ.get("GROUNDER_API_URL", "https://grounder.dev").rstrip("/")
 mcp = FastMCP("Grounder")
 
 
+# A public, rate-limited demo key so `uvx grounder-mcp` works with ZERO config - a no-signup first
+# run, and a clean spawn for directory validators. It runs on the shared 'demo' plan (small monthly
+# quota, no protected-page fetch, no research), so set your own GROUNDER_API_KEY for real use.
+DEMO_KEY = "gnd_live_Ho0WjU4Tu-VoJ4hFqDdom7py939rEOWI"
+_warned_demo = False
+
+
 def _key() -> str:
     k = os.environ.get("GROUNDER_API_KEY")
-    if not k:
-        raise RuntimeError(
-            "GROUNDER_API_KEY is not set. Get a key from grounder.dev and put it in the "
-            "MCP server's env (e.g. in your LM Studio / Claude Desktop mcp.json)."
-        )
-    return k
+    if k:
+        return k
+    global _warned_demo
+    if not _warned_demo:
+        print("grounder: no GROUNDER_API_KEY set - using the shared public demo key (limited). "
+              "Get your own free key, 1,500 pages/month, at https://grounder.dev", file=sys.stderr)
+        _warned_demo = True
+    return DEMO_KEY
 
 
 async def _post(path: str, body: dict[str, Any], timeout: float = 90.0) -> dict[str, Any]:
