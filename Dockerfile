@@ -1,11 +1,10 @@
-# Image for running the Grounder MCP server (stdio). Used by Glama's checks and by anyone who
-# wants to run the client in a container. The client is a thin stdio server: `tools/list` is
-# served from static tool definitions with NO network and NO API key, so introspection works out
-# of the box. Actually CALLING a tool needs a real GROUNDER_API_KEY (free at https://grounder.dev).
+# Image for running the Grounder MCP server (stdio). Used by Glama's checks and by anyone who wants
+# to run the client in a container. The client is a thin stdio server: `tools/list` is served from
+# static tool definitions with NO network needed, so introspection works out of the box. With no
+# GROUNDER_API_KEY set it falls back to a shared, rate-limited public demo key, so actually CALLING
+# a tool works too - zero config. Set your own free key (https://grounder.dev) for real use.
 FROM python:3.12-slim
 WORKDIR /app
 COPY . /app
 RUN pip install --no-cache-dir .
-# Placeholder so nothing trips at startup; introspection (initialize + tools/list) needs no real key.
-ENV GROUNDER_API_KEY=set-your-grounder-api-key
 ENTRYPOINT ["grounder-mcp"]
