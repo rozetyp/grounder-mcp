@@ -7,6 +7,7 @@ name = "grounder-mcp"
 version = "0.3.1"
 description = "Live web search, page fetch, and a token-capped cited evidence pack as MCP tools for local and cloud LLMs."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.10"
 dependencies = [
     "mcp>=1.2",
@@ -16,6 +17,8 @@ keywords = ["mcp", "web-search", "fetch", "deep-search", "rag", "grounding", "ll
 
 [project.urls]
 Homepage = "https://grounder.dev"
+Documentation = "https://grounder.dev/docs"
+Repository = "https://github.com/rozetyp/grounder-mcp"
 
 [project.scripts]
 grounder-mcp = "grounder.mcp_server:main"
