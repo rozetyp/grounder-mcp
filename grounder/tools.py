@@ -22,6 +22,7 @@ from typing import Any
 
 WEB_SEARCH = {
     "name": "web_search",
+    "title": "Web search",
     "description": (
         "Search Google and return the organic results - title, URL, snippet, domain, publication "
         "date - plus the surfaces around them: `people_also_ask` (related questions, often with a "
@@ -68,13 +69,13 @@ WEB_SEARCH = {
 
 FETCH = {
     "name": "fetch",
+    "title": "Fetch page",
     "description": (
         "Fetch the full, clean content of ONE web page as markdown. Use this to READ a result you "
         "got from web_search when the snippet isn't enough and you need the page's actual text - "
         "exact pricing, full docs, the complete article. Check the search snippet first: for many "
         "factual questions it already contains the answer, and a fetch costs a page. "
-        "The `url` MUST be one a recent search in this session returned: fetch reads your grounded "
-        "sources, it is not a general-purpose scraper for arbitrary URLs. "
+        "It reads any public page: a search result, or a URL the user gave you. "
         "Returns clean markdown in `content` (set clean=false for raw HTML), plus the page's "
         "`title`, its `description`, and the FINAL `url` after redirects - cite that one. "
         "Pass `query` (what you want from the page) to also get `passages`: the few most-relevant "
@@ -89,7 +90,7 @@ FETCH = {
         "properties": {
             "url": {
                 "type": "string",
-                "description": "The page URL to read. Must be a URL returned by a recent search.",
+                "description": "The page URL to read: any public http(s) page.",
                 "minLength": 1,
                 "maxLength": 2048,
             },
@@ -113,8 +114,8 @@ FETCH = {
                 "type": "integer",
                 "description": "With `query`: bound the whole response to ~this many tokens so it "
                                "fits your context (est. ~4 chars/token). `content` is truncated to "
-                               "the same budget and `content_truncated` says so. No effect without "
-                               "`query`.",
+                               "the same budget and `content_truncated` says so (also true when a "
+                               "long links list or PDF was capped). No effect without `query`.",
                 "minimum": 100,
                 "maximum": 8000,
             },
@@ -130,11 +131,32 @@ FETCH = {
     },
 }
 
+# The remote MCP fetch (mcp_mount) also takes `urls`; the stdio client does not (yet).
+FETCH_URLS_NOTE = (
+    "To read several pages in one call, pass `urls` (up to 20) instead of `url`: the response is "
+    "`pages`, one entry per URL in your order (a page that fails says why in `reason` and costs "
+    "nothing), and with `query` the `passages` are ranked across all the pages, each with its url. "
+    "Costs 1 page per page read, as separate calls would."
+)
+
+
+# The remote MCP deep_search and research (mcp_mount) also take `output_schema`; the stdio client does not (yet).
+OUTPUT_SCHEMA_NOTE = (
+    "To get named fields instead of prose, pass `output_schema`: a JSON Schema object whose "
+    "properties are strings, numbers, integers, booleans or arrays of those (with `description`, "
+    "`enum`, `required`). The reply adds `data` (the filled object, validated against your schema) "
+    "and `fields` (per field: `value`, `source` url, `quote` - the source's exact words - and "
+    "`date`). A text or number value is in its quote; an enum or boolean is read from it, so check "
+    "its quote. A field the sources do not state is null with no source, never a guess; if the "
+    "fields could not be filled at all, `data` is null and `data_note` says why. Costs nothing extra."
+)
+
 
 # ─── deep_search ────────────────────────────────────────────────────────────
 
 DEEP_SEARCH = {
     "name": "deep_search",
+    "title": "Deep search",
     "description": (
         "Search the web across several pages to answer a question in ONE call: it runs a search, "
         "fetches several of the top result pages, ranks passages across all of them, and returns the "
@@ -150,8 +172,8 @@ DEEP_SEARCH = {
         "answer, say so rather than guessing. If you would rather be handed prose than read the "
         "evidence yourself, set `include_answer: true` and the reply ALSO carries `answer` - a short "
         "answer written from those same passages. The passages still come back either way, so you can "
-        "check the answer against its own evidence, and the field is omitted rather than guessed at "
-        "when the passages do not support one. It costs no extra pages. "
+        "check the answer against its own evidence. When the passages do not support one, `answer` is "
+        "null and `answer_note` says why, rather than a guess. It costs no extra pages. "
         "The pack is capped to fit your context window "
         "(`max_tokens`, default 600) so it won't overflow a small local model. Slower than a single "
         "fetch (it reads several pages). Costs 1 page per page read (default up to 6)."
@@ -193,6 +215,7 @@ DEEP_SEARCH = {
 
 RESEARCH = {
     "name": "research",
+    "title": "Research",
     "description": (
         "INVESTIGATE an open question that has no ready-made answer sitting on any single page - the "
         "kind you would hand to a research analyst, not look up. The model DRIVES an iterative loop: "
@@ -252,6 +275,11 @@ RESEARCH = {
 
 # ─── Tool registry ────────────────────────────────────────────────────────────
 
+# MCP ToolAnnotations for every tool: they only read the live web, so clients (ChatGPT) don't ask
+# the user to confirm each call as a write action.
+ANNOTATIONS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": False,
+               "openWorldHint": True}
+
 ALL_TOOLS: list[dict[str, Any]] = [
     WEB_SEARCH,
     FETCH,
@@ -279,7 +307,7 @@ EXAMPLE_RESPONSES = {
             "when_done": {"state": "done", "query": "...", "answer": "...",
                           "passages": [{"text": "...", "score": 0.87, "url": "https://exa.ai/pricing"}],
                           "rounds": 3, "pages_read": 9,
-                          "research_used_this_month": 4, "research_cap": 200},
+                          "research_used_this_month": 4, "research_cap": 100},
         },
     },
     "web_search": {
@@ -345,7 +373,9 @@ ERROR_CASES = {
         ("invalid_request", "url missing or > 2048 chars"),
         ("rate_limited", "Customer per-key rate limit exceeded"),
         ("quota_exceeded", "API key has no remaining credits"),
-        ("url_not_in_scope", "url's domain was not returned by a recent search by this key"),
+        ("upgrade_required", "the page needs protected retrieval, which the free plan does not include"),
+        ("protected_cap_reached", "the page needs protected retrieval and the plan's protected pages "
+                                  "for this month are used; easy pages still work"),
         ("fetch_failed", "the page could not be read (blocked, empty, or unreachable) - it is "
                          "reported as a failure rather than returned as content"),
     ],

@@ -22,8 +22,9 @@ from typing import Any
 
 import httpx
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
-from .tools import WEB_SEARCH, FETCH, DEEP_SEARCH, RESEARCH
+from .tools import WEB_SEARCH, FETCH, DEEP_SEARCH, RESEARCH, ANNOTATIONS
 
 API_URL = os.environ.get("GROUNDER_API_URL", "https://grounder.dev").rstrip("/")
 
@@ -53,11 +54,11 @@ async def _post(path: str, body: dict[str, Any], timeout: float = 90.0) -> dict[
     """POST to the gateway and RETURN whatever it said - including when it said no.
 
     `raise_for_status()` used to run here, so a 4xx became FastMCP's generic
-    "Client error '403 Forbidden'" and the gateway's actual message was discarded before the
-    model ever saw it. Those messages are the whole point: `url_not_in_scope` explains that fetch
-    reads pages a recent SEARCH returned, `quota_exceeded` names the plan and the reset, and
-    `rate_limited` says to wait rather than upgrade. A model told "403 Forbidden" learns nothing
-    and cannot correct itself; a model told "run a search first" can.
+    "Client error '402 Payment Required'" and the gateway's actual message was discarded before
+    the model ever saw it. Those messages are the whole point: `quota_exceeded` names the plan and
+    the reset, `fetch_failed` says the page could not be read, and `rate_limited` says to wait
+    rather than upgrade. A model told "402" learns nothing and cannot correct itself; a model told
+    "this page could not be read, try another source" can.
     """
     async with httpx.AsyncClient(timeout=timeout) as client:
         r = await client.post(path, headers={"Authorization": f"Bearer {_key()}"}, json=body)
@@ -81,13 +82,14 @@ async def _run(query: str, region: str) -> dict[str, Any]:
     return await _post(f"{API_URL}/v1/search", {"query": query, "region": region})
 
 
-@mcp.tool(name=WEB_SEARCH["name"], description=WEB_SEARCH["description"])
+@mcp.tool(name=WEB_SEARCH["name"], description=WEB_SEARCH["description"],
+          title=WEB_SEARCH["title"], annotations=ToolAnnotations(**ANNOTATIONS))
 async def web_search(query: str, region: str = "us") -> dict[str, Any]:
     return await _run(query, region)
 
 
 async def _fetch(url: str, clean: bool, query: str | None, max_tokens: int | None) -> dict[str, Any]:
-    """Forward a fetch to the hosted gateway. The URL must be one a recent search returned.
+    """Forward a fetch to the hosted gateway. Any public URL.
     When `query` is set, the gateway also returns query-relevant `passages` (capped to `max_tokens`)."""
     body: dict[str, Any] = {"url": url, "clean": clean}
     if query:
@@ -97,7 +99,8 @@ async def _fetch(url: str, clean: bool, query: str | None, max_tokens: int | Non
     return await _post(f"{API_URL}/v1/fetch", body)
 
 
-@mcp.tool(name=FETCH["name"], description=FETCH["description"])
+@mcp.tool(name=FETCH["name"], description=FETCH["description"],
+          title=FETCH["title"], annotations=ToolAnnotations(**ANNOTATIONS))
 async def fetch(url: str, clean: bool = True, query: str | None = None,
                 max_tokens: int | None = None) -> dict[str, Any]:
     return await _fetch(url, clean, query, max_tokens)
@@ -117,7 +120,8 @@ async def _deep_search(query: str, max_fetches: int, max_tokens: int,
                        timeout=180.0)   # a multi-page fan-out is slower than one fetch
 
 
-@mcp.tool(name=DEEP_SEARCH["name"], description=DEEP_SEARCH["description"])
+@mcp.tool(name=DEEP_SEARCH["name"], description=DEEP_SEARCH["description"],
+          title=DEEP_SEARCH["title"], annotations=ToolAnnotations(**ANNOTATIONS))
 async def deep_search(query: str, max_fetches: int = 6, max_tokens: int = 600,
                       include_answer: bool = False) -> dict[str, Any]:
     return await _deep_search(query, max_fetches, max_tokens, include_answer)
@@ -147,7 +151,8 @@ async def _research(query: str, max_tokens: int, include_answer: bool) -> dict[s
         waited += 6.0
 
 
-@mcp.tool(name=RESEARCH["name"], description=RESEARCH["description"])
+@mcp.tool(name=RESEARCH["name"], description=RESEARCH["description"],
+          title=RESEARCH["title"], annotations=ToolAnnotations(**ANNOTATIONS))
 async def research(query: str, max_tokens: int = 1200,
                    include_answer: bool = True) -> dict[str, Any]:
     return await _research(query, max_tokens, include_answer)
