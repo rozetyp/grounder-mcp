@@ -67,6 +67,10 @@ WEB_SEARCH = {
 
 # ─── fetch ────────────────────────────────────────────────────────────────────
 
+# The remote server only: the local client goes through REST, which does not wait (serper.search).
+SEARCH_WAIT_NOTE = ("A search with `include_domains`, `recency_days`, a `site:` operator or a domain name in it "
+                    "returns fewer results and can take about 20 seconds.")
+
 FETCH = {
     "name": "fetch",
     "title": "Fetch page",
@@ -112,10 +116,10 @@ FETCH = {
             },
             "max_tokens": {
                 "type": "integer",
-                "description": "With `query`: bound the whole response to ~this many tokens so it "
-                               "fits your context (est. ~4 chars/token). `content` is truncated to "
-                               "the same budget and `content_truncated` says so (also true when a "
-                               "long links list or PDF was capped). No effect without `query`.",
+                "description": "Bound `content` to ~this many tokens so it fits your context (est. "
+                               "~4 chars/token); with `query`, `passages` get the same budget. "
+                               "`content_truncated` says when it was cut (also true when a long links "
+                               "list or PDF was capped).",
                 "minimum": 100,
                 "maximum": 8000,
             },
@@ -134,8 +138,10 @@ FETCH = {
 # The remote MCP fetch (mcp_mount) also takes `urls`; the stdio client does not (yet).
 FETCH_URLS_NOTE = (
     "To read several pages in one call, pass `urls` (up to 20) instead of `url`: the response is "
-    "`pages`, one entry per URL in your order (a page that fails says why in `reason` and costs "
+    "`pages`, one entry per URL in your order (a page that fails says why in `message` and costs "
     "nothing), and with `query` the `passages` are ranked across all the pages, each with its url. "
+    "`max_tokens` caps EACH page's `content` and, separately, the `passages` as a whole: "
+    "5 pages at 1,000 can return about 6,000 tokens. "
     "Costs 1 page per page read, as separate calls would."
 )
 
@@ -171,12 +177,17 @@ DEEP_SEARCH = {
         "not judge that - it depends on what you are really asking). If the passages do not contain the "
         "answer, say so rather than guessing. If you would rather be handed prose than read the "
         "evidence yourself, set `include_answer: true` and the reply ALSO carries `answer` - a short "
-        "answer written from those same passages. The passages still come back either way, so you can "
-        "check the answer against its own evidence. When the passages do not support one, `answer` is "
-        "null and `answer_note` says why, rather than a guess. It costs no extra pages. "
+        "summary written from those same passages. It is not checked after it is written, so check "
+        "important facts, above all numbers and units, against the passage each one cites before you "
+        "repeat them. When there is no answer, `answer` is null and `answer_note` says "
+        "why. It costs no extra pages. "
         "The pack is capped to fit your context window "
-        "(`max_tokens`, default 600) so it won't overflow a small local model. Slower than a single "
-        "fetch (it reads several pages). Costs 1 page per page read (default up to 6)."
+        "(`max_tokens`, default 1500) so it won't overflow a small local model. Slower than a single "
+        "fetch (it reads several pages). Costs 1 page per page read, never more than `max_fetches` "
+        "(default 6): it may read up to 10 pages, the rest are free, and `pages_billed` says what was "
+        "charged. `score` and `retrieval_relevance` say how close the text is to your question's "
+        "topic (a project's own release record is always 1.0), not whether it answers it: a question "
+        "with no answer can still score 0.7."
     ),
     "inputSchema": {
         "type": "object",
@@ -189,7 +200,8 @@ DEEP_SEARCH = {
             },
             "max_fetches": {
                 "type": "integer",
-                "description": "Hard cap on pages read (cost + latency bound). Default 6.",
+                "description": "Cap on pages billed, and on protected pages read. Up to 10 pages may be "
+                               "read; those past the cap are free. Default 6.",
                 "minimum": 1,
                 "maximum": 12,
                 "default": 6,
@@ -197,17 +209,17 @@ DEEP_SEARCH = {
             "max_tokens": {
                 "type": "integer",
                 "description": "Cap the returned evidence pack to ~this many tokens so it fits your "
-                               "model's context window (estimated ~4 chars/token). Default 600.",
+                               "model's context window (estimated ~4 chars/token). Default 1500.",
                 "minimum": 100,
                 "maximum": 4000,
-                "default": 600,
+                "default": 1500,
             },
         },
         "required": ["query"],
         "additionalProperties": False,
     },
     "outputSchema": {
-        "description": ("{ passages: [{text, score, url}], pages_fetched, pages_attempted, "
+        "description": ("{ passages: [{text, score, url}], pages_fetched, pages_billed, pages_attempted, "
                         "rounds, retrieval_relevance, stop_reason, request_id }"),
     },
 }
@@ -231,10 +243,11 @@ RESEARCH = {
         "one search settles (deep_search) - it is slower and spends one of a small monthly allowance. "
         "It runs for a MINUTE OR MORE and is delivered by polling: if the reply is "
         "`{\"state\": \"researching\"}`, the work is still going - call again with the SAME query "
-        "until you get the report (the MCP client does this for you automatically). "
+        "until you get the report. "
         "Returns a cited evidence pack (`passages` with source urls) and, by default, a grounded "
-        "`answer` written ONLY from those passages - never invented - that also names what the sources "
-        "do not cover. Billed as ONE research run against your plan's monthly allowance, ONLY when it "
+        "`answer` written from those passages and checked against them by a second model call. That check "
+        "can miss errors, so confirm what matters in the passages; `parts` says how well each part was "
+        "covered and what is `missing`. Billed as ONE research run against your plan's monthly allowance, ONLY when it "
         "completes; polling is free."
     ),
     "inputSchema": {
@@ -349,6 +362,7 @@ EXAMPLE_RESPONSES = {
                 "...",
             ],
             "pages_fetched": 2,
+            "pages_billed": 2,
             "retrieval_relevance": 0.84,
             "request_id": "req_...",
         },
@@ -366,6 +380,7 @@ ERROR_CASES = {
         ("invalid_request", "query missing or > 2048 chars"),
         ("rate_limited", "Customer per-key rate limit exceeded"),
         ("quota_exceeded", "API key has no remaining credits"),
+        ("search_budget_reached", "made the plan's monthly searches (twice its pages, empty searches included); resets next month"),
         ("timeout", "the search backend did not answer in time; retry"),
         ("internal_error", "the search backend was unavailable"),
     ],
@@ -373,7 +388,8 @@ ERROR_CASES = {
         ("invalid_request", "url missing or > 2048 chars"),
         ("rate_limited", "Customer per-key rate limit exceeded"),
         ("quota_exceeded", "API key has no remaining credits"),
-        ("upgrade_required", "the page needs protected retrieval, which the free plan does not include"),
+        ("upgrade_required", "the page needs protected retrieval, which this key does not have (the shared "
+                             "demo key, or Free once its shared monthly supply is used)"),
         ("protected_cap_reached", "the page needs protected retrieval and the plan's protected pages "
                                   "for this month are used; easy pages still work"),
         ("fetch_failed", "the page could not be read (blocked, empty, or unreachable) - it is "
@@ -383,12 +399,14 @@ ERROR_CASES = {
         ("invalid_request", "query missing or > 2048 chars"),
         ("rate_limited", "Customer per-key rate limit exceeded"),
         ("quota_exceeded", "API key ran out of credits mid-fan-out"),
+        ("search_budget_reached", "made the plan's monthly searches (twice its pages, empty searches included); resets next month"),
         ("internal_error", "the search or fetch backend was unavailable"),
     ],
     "research": [
         ("invalid_request", "query missing or > 2048 chars"),
         ("rate_limited", "too many research jobs kicked off at once (per-minute gate)"),
         ("research_cap_reached", "used the plan's monthly research allowance; resets next month"),
+        ("search_budget_reached", "made the plan's monthly searches (twice its pages, empty searches included); resets next month"),
         ("upgrade_required", "research is not included in this plan"),
         ("research_failed", "the run could not complete; try again"),
     ],

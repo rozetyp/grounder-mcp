@@ -53,11 +53,10 @@ and Cline are at https://grounder.dev/connect.
   for one query) - enough to make a small model return nothing. With a token-capped pack, a local
   7B model went from 3 of 8 to 7 of 8 correct answers in a small directional test
   ([benchmark](https://grounder.dev/benchmark)).
-- **It reads the pages that block scrapers** (paid plans). On 19 deliberately hard pages (Glassdoor,
+- **It reads the pages that block scrapers** (50 a month on Free, more on paid plans). On 19 deliberately hard pages (Glassdoor,
   Best Buy, Crunchbase and others), Grounder read 15 and Tavily 11 (run 2026-12-11, method on the
   benchmark page).
-- **The live page, not a cached copy.** `fetch` reads the actual current page; any caching is short,
-  timestamped, and force-refreshable.
+- **The live page, not a cached copy.** `fetch` reads the page when you ask for it.
 - **Flat monthly price, billed in pages.** You only pay for pages actually delivered. No per-call metering.
 - **No query content stored**, on every plan, Free included.
 

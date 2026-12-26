@@ -7,19 +7,19 @@
     "url": "https://github.com/rozetyp/grounder-mcp",
     "source": "github"
   },
-  "version": "0.4.2",
+  "version": "0.4.3",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "grounder-mcp",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "description": "Your Grounder API key - get one free at https://grounder.dev",
-          "isRequired": true,
+          "description": "Optional. Your Grounder API key, free at https://grounder.dev. Without it, a shared demo key with low limits is used",
+          "isRequired": false,
           "format": "string",
           "isSecret": true,
           "name": "GROUNDER_API_KEY"

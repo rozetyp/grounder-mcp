@@ -72,7 +72,8 @@ async def _post(path: str, body: dict[str, Any], timeout: float = 90.0) -> dict[
         code = err.get("code") or "error"
         # Returned, not raised: the model reads this and picks a different next action.
         return {"error": code, "message": msg, "status": r.status_code,
-                "request_id": err.get("request_id")}
+                "request_id": err.get("request_id"),
+                **({"cause": err["cause"]} if err.get("cause") else {})}
     return data
 
 
@@ -94,8 +95,8 @@ async def _fetch(url: str, clean: bool, query: str | None, max_tokens: int | Non
     body: dict[str, Any] = {"url": url, "clean": clean}
     if query:
         body["query"] = query
-        if max_tokens:
-            body["max_tokens"] = max_tokens
+    if max_tokens:
+        body["max_tokens"] = min(8000, max(100, max_tokens))
     return await _post(f"{API_URL}/v1/fetch", body)
 
 
@@ -122,7 +123,7 @@ async def _deep_search(query: str, max_fetches: int, max_tokens: int,
 
 @mcp.tool(name=DEEP_SEARCH["name"], description=DEEP_SEARCH["description"],
           title=DEEP_SEARCH["title"], annotations=ToolAnnotations(**ANNOTATIONS))
-async def deep_search(query: str, max_fetches: int = 6, max_tokens: int = 600,
+async def deep_search(query: str, max_fetches: int = 6, max_tokens: int = 1500,
                       include_answer: bool = False) -> dict[str, Any]:
     return await _deep_search(query, max_fetches, max_tokens, include_answer)
 
